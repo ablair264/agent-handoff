@@ -1,4 +1,4 @@
-# agent-handoff
+# Claude Mod: Antigravity & Codex 'agent-handoff'
 
 **A Claude Code plugin that hands coding tasks to Codex (GPT) or Antigravity (Gemini), shows the worker live in a pane, and benchmarks every handoff automatically so the next task goes to the best model for the job.**
 
