@@ -4,6 +4,10 @@
 
 Claude stays in charge. It writes the brief, picks the worker and model, answers the worker's questions, runs your tests, reads the diff, and rates the result. You watch it all in the `/handoff` pane beside the chat.
 
+![The /handoff pane: a Codex job is rated PASS, then an agy worker asks a question, gets an answer typed into the pane, finishes with passing tests, and is rated PASS too. The Jobs, Bench and Settings tabs follow.](docs/handoff-pane.gif)
+
+*The `/handoff` pane, shown with sample data from `agent-handoff demo`.*
+
 ## What you get
 
 - **Slash commands.** `/agent-handoff:codex-task` and `/agent-handoff:agy-task` send a task to a named worker. You can also just ask Claude to "hand this off" and it picks the worker itself.
