@@ -96,27 +96,27 @@ export function settingsOf(c) {
 export const LIVE = new Set(['starting', 'working'])
 
 export const STATE = {
-  queued: { glyph: '◌', color: 'gray', word: 'queued' },
-  starting: { glyph: '○', color: 'blue', word: 'starting' },
-  working: { glyph: '●', color: 'blue', word: 'working' },
-  done: { glyph: '✓', color: 'green', word: 'done' },
-  question: { glyph: '?', color: 'yellow', word: 'asking you' },
-  blocked: { glyph: '■', color: 'yellow', word: 'blocked' },
-  stalled: { glyph: '✕', color: 'red', word: 'stalled' },
-  stalled_startup: { glyph: '✕', color: 'red', word: 'never started' },
-  looping: { glyph: '↻', color: 'red', word: 'looping' },
-  timeout: { glyph: '✕', color: 'red', word: 'timed out' },
-  failed: { glyph: '✕', color: 'red', word: 'failed' },
-  tests_failed: { glyph: '✕', color: 'red', word: 'gate failed' },
-  cancelled: { glyph: '–', color: 'gray', word: 'cancelled' },
-  limited: { glyph: '⏸', color: 'yellow', word: 'usage limit' },
-  orphaned: { glyph: '!', color: 'yellow', word: 'orphaned' },
+  queued: { glyph: '◌', color: 'subtle', word: 'queued' },
+  starting: { glyph: '○', color: 'permission', word: 'starting' },
+  working: { glyph: '●', color: 'permission', word: 'working' },
+  done: { glyph: '✓', color: 'success', word: 'done' },
+  question: { glyph: '?', color: 'warning', word: 'asking you' },
+  blocked: { glyph: '■', color: 'warning', word: 'blocked' },
+  stalled: { glyph: '✕', color: 'error', word: 'stalled' },
+  stalled_startup: { glyph: '✕', color: 'error', word: 'never started' },
+  looping: { glyph: '↻', color: 'error', word: 'looping' },
+  timeout: { glyph: '✕', color: 'error', word: 'timed out' },
+  failed: { glyph: '✕', color: 'error', word: 'failed' },
+  tests_failed: { glyph: '✕', color: 'error', word: 'gate failed' },
+  cancelled: { glyph: '–', color: 'subtle', word: 'cancelled' },
+  limited: { glyph: '⏸', color: 'warning', word: 'usage limit' },
+  orphaned: { glyph: '!', color: 'warning', word: 'orphaned' },
 }
-export const stateOf = (s) => STATE[s] || { glyph: '·', color: 'gray', word: s || 'unknown' }
+export const stateOf = (s) => STATE[s] || { glyph: '·', color: 'subtle', word: s || 'unknown' }
 
-export const CLAUDE = '#d97757'
-export const AGY = '#4c8df6'
-export const CODEX = '#10a37f'
+export const CLAUDE = 'claude'
+export const AGY = 'permission'
+export const CODEX = 'success'
 export const workerColor = (w) => (w === 'codex' ? CODEX : AGY)
 
 // gemini-4-hydrogen-high -> Hydrogen high; gpt-6.2-sol:medium -> Sol 6.2 medium
@@ -227,6 +227,9 @@ export function benchRows(ledgerText) {
 }
 
 const SVG_COLORS = { read: '#5b8def', write: '#2f9e6b', shell: '#8b5cf6', web: '#0e9aa7' }
+// The activity strip is an image, so it can't use terminal colours: it keeps fixed hex.
+const SVG_CLAUDE = '#d97757'
+const SVG_AGY = '#4c8df6'
 
 // Activity strip for apps that draw Svg: tool calls on a time axis, with
 // Claude's handoffs and agy's replies as ticks.
@@ -239,7 +242,7 @@ export function activitySvg(events, nowMs, running) {
   const tEnd = Math.max(running ? nowMs : Date.parse(events[events.length - 1].ts), t0 + 1000)
   const x = (ms) => ((ms - t0) / (tEnd - t0)) * (W - 8) + 4
   const parts = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`,
-    `<line x1="4" y1="${Y}" x2="${W - 4}" y2="${Y}" stroke="${running ? AGY : '#8886'}" stroke-width="2"/>`]
+    `<line x1="4" y1="${Y}" x2="${W - 4}" y2="${Y}" stroke="${running ? SVG_AGY : '#8886'}" stroke-width="2"/>`]
   for (const ev of events) {
     const at = Date.parse(ev.ts)
     const X = x(at).toFixed(1)
@@ -248,7 +251,7 @@ export function activitySvg(events, nowMs, running) {
       const fill = ev.state === 'error' ? (ev.hook ? '#d9a400' : '#d64545') : SVG_COLORS[toolKind(ev.tool)]
       parts.push(`<rect x="${x(start).toFixed(1)}" y="${Y - 4}" width="${Math.max(2, x(at) - x(start)).toFixed(1)}" height="8" fill="${fill}"><title>${esc(ev.tool)} ${esc(ev.arg || '')}</title></rect>`)
     } else if (ev.type === 'handoff') {
-      parts.push(`<rect x="${X}" y="2" width="2" height="18" fill="${CLAUDE}"><title>Claude ${ev.mode === 'answer' ? 'answered' : 'handed off'}</title></rect>`)
+      parts.push(`<rect x="${X}" y="2" width="2" height="18" fill="${SVG_CLAUDE}"><title>Claude ${ev.mode === 'answer' ? 'answered' : 'handed off'}</title></rect>`)
     } else if (ev.type === 'reply') {
       const c = ev.state === 'question' ? '#d9a400' : ev.state === 'done' ? '#2f9e6b' : '#d64545'
       parts.push(`<rect x="${X}" y="2" width="2" height="18" fill="${c}"><title>agy ${esc(ev.state)}</title></rect>`)
@@ -258,7 +261,7 @@ export function activitySvg(events, nowMs, running) {
       parts.push(`<rect x="${(x(at) - 4).toFixed(1)}" y="${Y - 4}" width="8" height="8" fill="${ev.pass ? '#2f9e6b' : '#d64545'}"><title>gate ${ev.pass ? 'pass' : 'fail'}</title></rect>`)
     }
   }
-  if (running) parts.push(`<rect x="${(x(nowMs) - 3).toFixed(1)}" y="${Y - 6}" width="6" height="12" fill="${AGY}"/>`)
+  if (running) parts.push(`<rect x="${(x(nowMs) - 3).toFixed(1)}" y="${Y - 6}" width="6" height="12" fill="${SVG_AGY}"/>`)
   parts.push('</svg>')
   return parts.join('')
 }
@@ -276,5 +279,5 @@ export function idleSvg(idleS, limitS) {
 export function idleBar(idleS, limitS, width = 16) {
   const f = Math.max(0, Math.min(1, limitS ? idleS / limitS : 0))
   const full = Math.round(f * width)
-  return { bar: '█'.repeat(full) + '░'.repeat(width - full), color: f > 0.8 ? 'red' : f > 0.5 ? 'yellow' : 'green' }
+  return { bar: '█'.repeat(full) + '░'.repeat(width - full), color: f > 0.8 ? 'error' : f > 0.5 ? 'warning' : 'success' }
 }

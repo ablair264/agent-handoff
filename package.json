@@ -1,6 +1,6 @@
 {
   "name": "agent-handoff",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "Hand coding tasks from Claude Code to Codex (GPT) or Antigravity (Gemini), watch them live in a pane, answer their questions, and auto-benchmark every handoff so the best model gets picked next time.",

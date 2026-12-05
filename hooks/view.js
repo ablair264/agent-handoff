@@ -32,13 +32,13 @@ const LONG = 400
 const fillRun = (E, glyph, ink) => E.Box({ flexGrow: 1, flexShrink: 1, width: 0, minWidth: 0, height: 1, overflow: 'hidden', children: [T(E, glyph.repeat(LONG), ink)] })
 const ruleFill = (E) => fillRun(E, '─', { dimColor: true })
 
-const ACCENT = 'magenta'
+const ACCENT = 'merged'
 // Shared edges for the timeline: time | actor | text. Details (reasons, tool
 // rows, warnings) hang under the actor column at DETAIL_X.
 const TIME_W = 6, WHO_W = 7, DETAIL_X = TIME_W + 1
 const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.round(s) % 60).padStart(2, '0')}`
 const label = (E, text, color = AGY) => T(E, text.toUpperCase(), { color, weight: 'semibold' })
-const levelColor = (f) => (f === null || f === undefined ? undefined : f > 0.5 ? 'green' : f > 0.2 ? 'yellow' : 'red')
+const levelColor = (f) => (f === null || f === undefined ? undefined : f > 0.5 ? 'success' : f > 0.2 ? 'warning' : 'error')
 
 // A framed panel. The top and bottom edges are rows of text, so the title and the
 // note sit in the edge on every surface; the side bars are strips placed against
@@ -70,7 +70,7 @@ function meter(E, f, w, color) {
 // A switch: the track shows the state in colour; the word beside it is the control
 // (a label-only Button: one made of several Texts drew blank under the focus).
 const toggle = (E, key, on, onPress, hotkey) => row(E, [
-  keep(E, T(E, on ? '(━━●)' : '(●──)', on ? { color: 'green' } : { dimColor: true })),
+  keep(E, T(E, on ? '(━━●)' : '(●──)', on ? { color: 'success' } : { dimColor: true })),
   E.Button({ key, label: on ? 'On' : 'Off', hotkey, plain: true, dimColor: !on || undefined, onPress }),
 ], { columnGap: 1, flexShrink: 0 })
 // Empty state: a dim glyph line plus an optional hint under it.
@@ -149,7 +149,7 @@ export function pane(E, m) {
     spread(E, label(E, 'handoff'), usageSummary(E, m.quota, (m.active || []).filter((a) => LIVE.has(a.state)).length)),
     row(E, [tab('live', 'LIVE', '1'), tab('jobs', 'JOBS', '2'), tab('bench', 'BENCH', '3'), tab('settings', m.newModels?.length ? 'SETTINGS •' : 'SETTINGS', '4')], { columnGap: w - FRAME_W < NARROW ? 2 : 3, flexWrap: 'wrap' }),
   ]
-  if (m.notice) kids.push(T(E, m.notice, { color: 'yellow', wrap: 'wrap' }))
+  if (m.notice) kids.push(T(E, m.notice, { color: 'warning', wrap: 'wrap' }))
   const body = m.tab === 'jobs' ? jobsTab(E, m, w) : m.tab === 'bench' ? benchTab(E, m, w) : m.tab === 'settings' ? settingsTab(E, m, w) : liveTab(E, m, w)
   return col(E, [...kids, ...body])
 }
@@ -198,7 +198,7 @@ function liveTab(E, m0, w) {
     if (svg) card.push(E.Svg({ source: svg, alt: `${W} activity over time`, width: 600, height: 22 }))
   }
   card.push(T(E, ' '), ...statusBlock(E, m, st, s, running, gate, verdictEv))
-  const frame = s.color === 'gray' ? undefined : s.color
+  const frame = s.color === 'subtle' ? undefined : s.color
   out.push(panel(E, row(E, [T(E, 'job', { weight: 'semibold' }), dim(E, `#${j.id.slice(-4)}`)]), card, {
     frame, note: T(E, `${s.glyph} ${s.word}${dur !== null ? ` · ${fmtDur(dur)}` : ''}`, { color: frame, dimColor: !frame || undefined, tabular: true }),
   }))
@@ -218,9 +218,9 @@ function statusBlock(E, m, st, s, running, gate, verdictEv) {
   const say = (text, color, extra = {}) => T(E, text, { color, weight: 'semibold', wrap: 'wrap', ...extra })
   const out = []
   if (m.jobState === 'orphaned') {
-    out.push(say(`! The relay stopped answering: this job won't finish`, 'yellow'))
+    out.push(say(`! The relay stopped answering: this job won't finish`, 'warning'))
   } else if (st.state === 'queued') {
-    out.push(say(`◌ Queued behind ${st.queued_behind || 'another job'} · starts when ${W} is free`, 'gray'))
+    out.push(say(`◌ Queued behind ${st.queued_behind || 'another job'} · starts when ${W} is free`, 'subtle'))
   } else if (running) {
     const { idle, limit } = idleOf(st, m.job.meta, m.now)
     const b = idleBar(idle, limit)
@@ -230,30 +230,30 @@ function statusBlock(E, m, st, s, running, gate, verdictEv) {
     // The meter shrinks first, then the words, so the line never wraps.
     const narrow = m.w < NARROW
     out.push(kv(E, 'Quiet', row(E, [meter(E, limit ? idle / limit : 0, narrow ? 8 : 12, b.color), grow(E, [dim(E, narrow ? `${fmtDur(idle)} of ${fmtDur(limit)}` : `${fmtDur(idle)} · stalls at ${fmtDur(limit)}`, { wrap: 'truncate' })])])))
-    if (st.warning) out.push(T(E, `! ${st.warning}`, { color: 'yellow', wrap: 'truncate' }))
+    if (st.warning) out.push(T(E, `! ${st.warning}`, { color: 'warning', wrap: 'truncate' }))
   } else if (st.state === 'question') {
-    out.push(say(`? ${W} is asking you`, 'yellow'))
+    out.push(say(`? ${W} is asking you`, 'warning'))
     out.push(T(E, st.question || st.summary || '', { wrap: 'wrap' }))
     // The answer goes right under the question; the worker resumes the same conversation.
     out.push(E.Input({ key: 'answer', label: `Answer ${W}`, placeholder: `Type the answer; ${W} carries on in the same conversation`, value: '', submitLabel: 'send', onSubmit: m.actions.answer }))
   } else {
     const v = verdictEv?.verdict
-    const vc = { pass: 'green', partial: 'yellow' }[v] || 'red'
+    const vc = { pass: 'success', partial: 'warning' }[v] || 'error'
     if (st.state === 'done' && v) out.push(say(`✓ Done · ${verdictEv.role && verdictEv.role !== 'claude' ? 'you' : 'Claude'} rated it ${v.toUpperCase()}`, vc))
-    else if (st.state === 'done') out.push(say(m.benchOn !== false ? `✓ Done · waiting for Claude’s review` : '✓ Done', 'green'))
-    else if (st.state === 'tests_failed') out.push(say(`✕ Finished, but the gate failed${v ? ` · rated ${v.toUpperCase()}` : ''}`, 'red'))
+    else if (st.state === 'done') out.push(say(m.benchOn !== false ? `✓ Done · waiting for Claude’s review` : '✓ Done', 'success'))
+    else if (st.state === 'tests_failed') out.push(say(`✕ Finished, but the gate failed${v ? ` · rated ${v.toUpperCase()}` : ''}`, 'error'))
     else out.push(say(`${s.glyph} ${s.word[0].toUpperCase()}${s.word.slice(1)}`, s.color))
     // The result: what the worker says, what Git says changed, the gate.
     const summary = String(st.summary || '').trim()
     if (summary) out.push(kv(E, 'Result', T(E, m.expanded ? summary : clip(summary, 240), { wrap: 'wrap' })))
     const changed = (st.changed || []).map((c) => c.trim().replace(/^\S+\s+/, ''))
     if (changed.length) out.push(kv(E, 'Files', T(E, changed.join(', '), { wrap: 'truncate-middle' })))
-    if (gate) out.push(kv(E, 'Gate', T(E, `${gate.pass ? '✓ passed' : '✕ failed'} · ${gate.cmd || ''}`, { color: gate.pass ? 'green' : 'red', wrap: 'truncate-middle' })))
+    if (gate) out.push(kv(E, 'Gate', T(E, `${gate.pass ? '✓ passed' : '✕ failed'} · ${gate.cmd || ''}`, { color: gate.pass ? 'success' : 'error', wrap: 'truncate-middle' })))
     if (verdictEv?.note) out.push(kv(E, 'Review', dim(E, verdictEv.note, { wrap: 'wrap' })))
     if (st.state === 'done' && !v && m.benchOn !== false) out.push(dim(E, `Claude reviews it with: agent-handoff review ${String(m.job.id).slice(-4)}`, { wrap: 'truncate' }))
     const notes = (st.warnings || []).length
     if (notes && !m.expanded) out.push(dim(E, `${notes} note${notes === 1 ? '' : 's'} for Claude from the relay · e shows ${notes === 1 ? 'it' : 'them'}`, { wrap: 'wrap' }))
-    if (m.expanded) for (const n of st.warnings || []) out.push(T(E, `! ${n}`, { color: 'yellow', wrap: 'wrap' }))
+    if (m.expanded) for (const n of st.warnings || []) out.push(T(E, `! ${n}`, { color: 'warning', wrap: 'wrap' }))
   }
   return out
 }
@@ -352,7 +352,7 @@ function item(E, it, m = {}) {
       if (it.tools.length > shown.length) out.push(detail(E, [dim(E, `+ ${it.tools.length - shown.length} earlier`)], 'mid'))
       shown.forEach((t, i) => {
         const err = t.state === 'error'
-        const c = err ? (t.hook ? 'yellow' : 'red') : undefined
+        const c = err ? (t.hook ? 'warning' : 'error') : undefined
         out.push(detail(E, [row(E, [
           fixed(E, 12, T(E, t.tool, { color: c, wrap: 'truncate' })),
           grow(E, [dim(E, String(t.arg || '').replace(/\s+/g, ' '), { wrap: 'truncate-middle' })]),
@@ -364,18 +364,18 @@ function item(E, it, m = {}) {
     case 'reply': {
       // The summary lives in the card's RESULT; the timeline says what happened.
       const s = stateOf(ev.state)
-      if (ev.state === 'question') return [line(E, it.at, W, `asked: ${ev.question || ev.summary}`, { color: 'yellow', wrap: m.expanded ? 'wrap' : 'truncate' })]
+      if (ev.state === 'question') return [line(E, it.at, W, `asked: ${ev.question || ev.summary}`, { color: 'warning', wrap: m.expanded ? 'wrap' : 'truncate' })]
       const word = ev.state === 'done' ? 'finished' : s.word
       const out = [line(E, it.at, W, m.expanded && ev.summary ? `${word}: ${ev.summary}` : word, { wrap: m.expanded ? 'wrap' : 'truncate', color: ev.state === 'done' ? undefined : s.color })]
       if (m.expanded && ev.changed?.length) out.push(detail(E, [dim(E, `changed  ${ev.changed.map((c) => c.trim()).join(', ')}`, { wrap: 'truncate-middle' })]))
       return out
     }
     case 'kill':
-      return [line(E, it.at, 'relay', `stopped ${W}: ${ev.reason}${ev.active ? ` (in ${ev.active.tool})` : ''}`, { color: 'red' })]
+      return [line(E, it.at, 'relay', `stopped ${W}: ${ev.reason}${ev.active ? ` (in ${ev.active.tool})` : ''}`, { color: 'error' })]
     case 'gate':
-      return [line(E, it.at, 'Claude', `gate ${ev.pass ? 'passed' : 'FAILED'}${m.expanded ? ` · ${ev.cmd || ''}` : ''}`, { color: ev.pass ? 'green' : 'red', wrap: 'truncate-middle' })]
+      return [line(E, it.at, 'Claude', `gate ${ev.pass ? 'passed' : 'FAILED'}${m.expanded ? ` · ${ev.cmd || ''}` : ''}`, { color: ev.pass ? 'success' : 'error', wrap: 'truncate-middle' })]
     case 'verdict': {
-      const c = { pass: 'green', partial: 'yellow' }[ev.verdict] || 'red'
+      const c = { pass: 'success', partial: 'warning' }[ev.verdict] || 'error'
       return [line(E, it.at, ev.role && ev.role !== 'claude' ? 'You' : 'Claude', `rated ${String(ev.verdict).toUpperCase()}`, { color: c, weight: 'semibold' })]
     }
     default:
@@ -399,7 +399,7 @@ function burstExpanded(E, it, W) {
       ])], branch))
     } else {
       const err = s.state === 'error'
-      const c = err ? (s.hook ? 'yellow' : 'red') : undefined
+      const c = err ? (s.hook ? 'warning' : 'error') : undefined
       out.push(detail(E, [row(E, [
         fixed(E, 12, T(E, s.tool, { color: c, wrap: 'truncate' })),
         grow(E, [dim(E, String(s.arg || '').replace(/\s+/g, ' '), { wrap: 'truncate-middle' })]),
@@ -473,7 +473,7 @@ const LABEL_W = 32
 // Columns that give way, in this order, when the table is wider than the panel.
 const DROP_ORDER = ['agentic', 'price', 'coding']
 // The two cut-offs differ by weight as well as colour, so they read without colour.
-const CUT = { low: { glyph: '│', color: 'yellow' }, stop: { glyph: '┃', color: 'red' } }
+const CUT = { low: { glyph: '│', color: 'warning' }, stop: { glyph: '┃', color: 'error' } }
 // A score this high is drawn green: the models worth reaching for.
 const STRONG = 90
 
@@ -497,7 +497,7 @@ function usageBar(E, left, lim, width) {
   const marks = new Map()
   if (lim.low) marks.set(mark(lim.low), 'low')
   if (lim.stop) marks.set(mark(lim.stop), 'stop')
-  const fill = left < lim.stop ? 'red' : left < lim.low ? 'yellow' : 'green'
+  const fill = left < lim.stop ? 'error' : left < lim.low ? 'warning' : 'success'
   // Runs of one look, so the bar is a handful of Texts, not one per cell.
   const runs = []
   for (let i = 0; i < width; i++) {
@@ -536,7 +536,7 @@ function settingsTab(E, m, w) {
         toggle(E, 'worker-' + wk, on, () => a.toggleWorker(wk)),
       ], { columnGap: 2 })))
   }
-  if (!s.workers.agy && !s.workers.codex) out.push(T(E, '! Both workers are off: handoffs fail until one is on.', { color: 'yellow', wrap: 'wrap' }))
+  if (!s.workers.agy && !s.workers.codex) out.push(T(E, '! Both workers are off: handoffs fail until one is on.', { color: 'warning', wrap: 'wrap' }))
   out.push(T(E, ' '), field(E, wi, T(E, 'Default worker'), E.Select({
     key: 'default-worker', value: s.backend, onSelect: (v) => a.setBackend(v),
     options: [{ value: 'auto', label: 'auto · picked per task' }, { value: 'agy', label: 'agy' }, { value: 'codex', label: 'codex' }],
@@ -567,7 +567,7 @@ function settingsTab(E, m, w) {
     return row(E, [
       fixed(E, nameW, E.Button({ key: 'model-' + id, label: `${on ? '✓' : '○'} ${shortModel(id)}`, plain: true, dimColor: faint, onPress: () => a.toggleModel(id) })),
       fixed(E, COL.rung, T(E, rung, { dimColor: true })),
-      ...shownCols.map((c) => { const v = cell[c](); return fixed(E, COL[c], T(E, v.text, { dimColor: faint, color: v.strong ? 'green' : undefined, tabular: true })) }),
+      ...shownCols.map((c) => { const v = cell[c](); return fixed(E, COL[c], T(E, v.text, { dimColor: faint, color: v.strong ? 'success' : undefined, tabular: true })) }),
     ], { columnGap: 0 })
   }
   for (const wk of ['agy', 'codex']) {
@@ -584,14 +584,14 @@ function settingsTab(E, m, w) {
       out.push(dim(E, '  overflow · when the Gemini pool runs low', { wrap: 'truncate' }))
       for (const id of overflow) out.push(modelRow(wk, id, '–', workerOff))
     }
-    if (!workerOff && !ladder.some((id) => !s.disabled.has(id))) out.push(T(E, `! Every ${wk} ladder model is off, so ${wk} won't be used.`, { color: 'yellow', wrap: 'wrap' }))
+    if (!workerOff && !ladder.some((id) => !s.disabled.has(id))) out.push(T(E, `! Every ${wk} ladder model is off, so ${wk} won't be used.`, { color: 'warning', wrap: 'wrap' }))
     // Models this worker offers that no ladder knows yet.
     const news = (m.newModels || []).filter((x) => x.worker === wk)
     for (const n of news) {
       const nb = bl && benchFor(bl, n.family)
       const figures = nb ? [priceText(nb), nb.coding ? `coding ${scoreText(nb.coding)}` : '', nb.agentic ? `agentic ${scoreText(nb.agentic)}` : ''].filter(Boolean).join(' · ') : n.efforts.join(' · ')
       out.push(spread(E,
-        row(E, [keep(E, T(E, '✦ NEW', { color: 'cyan', weight: 'semibold' })), keep(E, T(E, familyName(n.family), { weight: 'semibold' })), dim(E, `· ${figures}`, { wrap: 'truncate' })]),
+        row(E, [keep(E, T(E, '✦ NEW', { color: 'planMode', weight: 'semibold' })), keep(E, T(E, familyName(n.family), { weight: 'semibold' })), dim(E, `· ${figures}`, { wrap: 'truncate' })]),
         row(E, [
           E.Button({ key: 'ask-' + n.family, label: 'Ask Claude', plain: true, onPress: () => a.askModel(n) }),
           E.Button({ key: 'dismiss-' + n.family, label: 'Dismiss', plain: true, dimColor: true, onPress: () => a.dismissModel(n) }),
@@ -618,7 +618,7 @@ function settingsTab(E, m, w) {
     out.push(row(E, [
       fixed(E, 6, label(E, wk, workerColor(wk))),
       usageBar(E, left, lim, barW),
-      keep(E, T(E, `${pct(left).padStart(4)} ${state}`, { color: state === 'ok' ? 'green' : state === 'off' ? undefined : left < lim.stop ? 'red' : 'yellow', dimColor: state === 'off' || undefined, tabular: true })),
+      keep(E, T(E, `${pct(left).padStart(4)} ${state}`, { color: state === 'ok' ? 'success' : state === 'off' ? undefined : left < lim.stop ? 'error' : 'warning', dimColor: state === 'off' || undefined, tabular: true })),
     ], { columnGap: 2 }))
   }
   out.push(dim(E, 'Usage left is the tighter of the 5-hour and weekly windows.', { wrap: 'wrap' }))
@@ -701,8 +701,8 @@ function benchTab(E, m, w) {
     body.push(row(E, [fixed(E, 3, dim(E, '#')), fixed(E, MODEL_W + 1, dim(E, 'MODEL')), fixed(E, meterW + 6, dim(E, 'PASS')), ...cols.map((c) => right(c, HEAD[c], { dimColor: true }))], { columnGap: 0 }))
     lanes.forEach((r, i) => {
       unverified += r.unverified
-      const c = r.rate >= 0.85 ? 'green' : r.rate >= 0.7 ? 'yellow' : 'red'
-      const cell = { runs: () => right('runs', r.runs), median: () => right('median', fmtDur(r.medS)), tokens: () => right('tokens', r.medTok ? `${Math.round(r.medTok / 1000)}k` : '–'), stalls: () => right('stalls', r.stalls || 0, r.stalls ? { color: 'red' } : { dimColor: true }) }
+      const c = r.rate >= 0.85 ? 'success' : r.rate >= 0.7 ? 'warning' : 'error'
+      const cell = { runs: () => right('runs', r.runs), median: () => right('median', fmtDur(r.medS)), tokens: () => right('tokens', r.medTok ? `${Math.round(r.medTok / 1000)}k` : '–'), stalls: () => right('stalls', r.stalls || 0, r.stalls ? { color: 'error' } : { dimColor: true }) }
       body.push(row(E, [
         fixed(E, 3, dim(E, String(i + 1))),
         fixed(E, MODEL_W + 1, T(E, shortModel(r.model), { weight: i === 0 ? 'semibold' : undefined, wrap: 'truncate' })),

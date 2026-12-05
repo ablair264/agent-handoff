@@ -1,7 +1,7 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "agent-handoff",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Hand coding tasks from Claude Code to Codex (GPT) or Antigravity (Gemini), watch them live in a pane, answer their questions, and auto-benchmark every handoff so the best model gets picked next time.",
   "author": {
     "name": "agent-handoff"
